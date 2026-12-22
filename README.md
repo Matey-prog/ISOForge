@@ -6,7 +6,7 @@
 
 A native SwiftUI utility for Windows UEFI installers and hybrid Linux images, with whole-drive and existing-partition workflows.
 
-**Latest app version: 1.2.4**
+**Latest app version: 1.2.6**
 
 [Українська версія нижче](#українська)
 
@@ -20,7 +20,7 @@ A native SwiftUI utility for Windows UEFI installers and hybrid Linux images, wi
 - **Large Windows images:** splits oversized `.wim` files into FAT32-compatible `.swm` parts; converts a large `sources/install.esd` before splitting.
 - **Linux and other systems:** writes supported hybrid ISO/IMG images directly to a whole drive or, with a bootability caveat, to a selected partition.
 - **Partition mode:** formats only the selected existing partition and checks that the partition map and neighboring partitions remain unchanged.
-- **Safety checks:** identifies external physical drives, protects system/source volumes, checks capacity, requires a typed target confirmation, supports cancellation, and verifies written files.
+- **Safety checks:** identifies external physical drives, protects system/source volumes, checks capacity, requires a typed target confirmation, supports cancellation, and verifies written files. A verified temporary copy of the selected ISO/IMG is removed after success, failure, or cancellation.
 - **Bilingual interface:** Ukrainian, English, or automatic selection from the macOS preferred language.
 
 ## Requirements
@@ -103,7 +103,7 @@ Bundled third-party components retain their own licenses and notices. See `Vendo
 
 ISO Forge — нативна програма для macOS, що створює завантажувальні USB-накопичувачі з ISO та IMG. Підтримує інсталяційні образи Windows UEFI, гібридні образи Linux, запис на весь зовнішній диск або на окремий наявний розділ.
 
-**Актуальна версія програми: 1.2.4**
+**Актуальна версія програми: 1.2.6**
 
 ### Можливості
 
@@ -111,7 +111,7 @@ ISO Forge — нативна програма для macOS, що створює 
 - **Великі образи Windows:** поділ великих `.wim` на частини `.swm`, сумісні з FAT32; великий `sources/install.esd` перед поділом перетворюється.
 - **Linux та інші системи:** побайтовий запис підтримуваних гібридних ISO/IMG на цілий диск або окремий розділ. Для розділу завантаження не гарантується.
 - **Режим окремого розділу:** форматується лише вибраний розділ; програма перевіряє, що таблиця розділів і сусідні розділи не змінилися.
-- **Захисні перевірки:** визначення зовнішніх фізичних дисків, захист системних дисків і вихідного ISO, перевірка обсягу, підтвердження ідентифікатора цілі, зупинка операції та перевірка записаних файлів.
+- **Захисні перевірки:** визначення зовнішніх фізичних дисків, захист системних дисків і вихідного ISO, перевірка обсягу, підтвердження ідентифікатора цілі, зупинка операції та перевірка записаних файлів. Перевірена тимчасова копія ISO/IMG видаляється після успішного завершення, помилки або скасування.
 - **Дві мови:** українська, англійська або автоматичний вибір за мовою macOS.
 
 ### Вимоги

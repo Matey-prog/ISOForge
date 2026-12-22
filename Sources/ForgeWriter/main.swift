@@ -165,7 +165,7 @@ func execute(_ request: WriteRequest, reporter: JobReporter) throws {
 
 func main() -> Int32 {
     let args = CommandLine.arguments
-    if args.count == 2 && args[1] == "--version" { print("ISO Forge Writer 1.2.4"); return 0 }
+    if args.count == 2 && args[1] == "--version" { print("ISO Forge Writer 1.2.6"); return 0 }
     guard args.count == 3, args[1] == "--request", geteuid() == 0 else {
         fputs("ForgeWriter requires an authorized ISO Forge write request.\n", stderr); return 2
     }

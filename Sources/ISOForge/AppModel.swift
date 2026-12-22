@@ -254,6 +254,7 @@ final class AppModel: ObservableObject {
         operationStarted = Date()
         status = JobStatus(phase: .waiting, message: "Підтвердьте дозвіл на запис у системному вікні macOS.")
         activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Створення завантажувального USB")
+        var stagedImageForCleanup: URL?
         do {
             let jobs = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
                 .appendingPathComponent("ISO Forge/Jobs")
@@ -261,27 +262,28 @@ final class AppModel: ObservableObject {
             let session = jobs.appendingPathComponent(UUID().uuidString)
             try fm.createDirectory(at: session, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
             self.session = session
-            guard let imageURL, imageURL.startAccessingSecurityScopedResource() else {
+            guard let sourceURL = imageURL, sourceURL.startAccessingSecurityScopedResource() else {
                 throw ForgeError.message("Немає дозволу читати вибраний ISO. Оберіть файл ще раз із вікна програми.")
             }
-            defer { imageURL.stopAccessingSecurityScopedResource() }
+            defer { sourceURL.stopAccessingSecurityScopedResource() }
             let stagedImage = session.appendingPathComponent("source-image.iso")
+            stagedImageForCleanup = stagedImage
             do {
-                try fm.copyItem(at: imageURL, to: stagedImage)
+                try fm.copyItem(at: sourceURL, to: stagedImage)
                 try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: stagedImage.path)
             } catch {
                 throw ForgeError.message("Не вдалося підготувати ISO для запису: \(error.localizedDescription)")
             }
             let stagedIdentity = try FileSafety.identity(stagedImage.path)
             guard stagedIdentity.size == image.identity.size else {
-                throw ForgeError.message("Розмір копії ISO не збігається з оригіналом. Перевірте вільне місце та оберіть файл ще раз.")
+                throw ForgeError.message("Розмір тимчасової копії ISO не збігається з оригіналом.")
             }
             let stagedHash = try ByteIO.hashFile(stagedImage.path)
-            let sourceHash = try ByteIO.hashFile(imageURL.path)
-            guard stagedHash == sourceHash else { throw ForgeError.message("Вміст копії ISO не збігається з оригіналом. Оберіть файл ще раз.") }
+            let sourceHash = try ByteIO.hashFile(sourceURL.path)
+            guard stagedHash == sourceHash else { throw ForgeError.message("Вміст тимчасової копії ISO не збігається з оригіналом.") }
             let stagedInfo = try ImageInspector.inspect(stagedImage, scope: scope)
             guard stagedInfo.mode == image.mode, stagedInfo.requiredCapacity == image.requiredCapacity else {
-                throw ForgeError.message("Перевірка копії ISO не збіглася з оригіналом. Оберіть файл ще раз.")
+                throw ForgeError.message("Перевірка тимчасової копії ISO не збіглася з оригіналом.")
             }
             let helper = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/ForgeWriter")
             let tool = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/wimlib-imagex")
@@ -299,7 +301,10 @@ final class AppModel: ObservableObject {
             timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.pollStatus() }
             }
+            let cleanupURL = stagedImage
+            stagedImageForCleanup = nil
             Task {
+                defer { try? fm.removeItem(at: cleanupURL) }
                 let result = await Task.detached(priority: .userInitiated) {
                     Result { try CommandRunner.run("/usr/bin/osascript", ["-e", script]) }
                 }.value
@@ -332,6 +337,7 @@ final class AppModel: ObservableObject {
                 finishOperation()
             }
         } catch {
+            if let stagedImageForCleanup { try? fm.removeItem(at: stagedImageForCleanup) }
             status = JobStatus(phase: .failed, message: error.localizedDescription)
             finishOperation()
         }
@@ -366,7 +372,7 @@ final class AppModel: ObservableObject {
         panel.title = "Зберегти журнал операції"
         if panel.runModal() == .OK, let url = panel.url {
             do {
-                var text = "ISO Forge 1.2.4\n"
+                var text = "ISO Forge 1.2.6\n"
                 if let image { text += "Образ: \(image.path)\nРежим: \(image.mode.title)\n" }
                 text += (try? String(contentsOf: session.appendingPathComponent("operation.log"), encoding: .utf8)) ?? ""
                 if let status { text += "\nРезультат: \(status.phase.title)\n\(status.message)\n" }
